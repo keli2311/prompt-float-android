@@ -1,0 +1,199 @@
+package cn.promptfloat
+
+import android.app.*
+import android.content.*
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.os.IBinder
+import android.view.*
+import android.widget.*
+import android.content.ClipData
+
+class FloatingService : Service() {
+    private lateinit var wm: WindowManager
+    private var handle: View? = null
+    private var panel: View? = null
+    private var category = "常用"
+    private var expanded = false
+    private var x = 18
+    private var y = 260
+
+    override fun onBind(intent: Intent?): IBinder? = null
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        startForeground(NOTIFICATION_ID, notification())
+        if (handle == null) showHandle()
+        return START_STICKY
+    }
+    override fun onDestroy() { remove(panel); remove(handle); panel = null; handle = null; super.onDestroy() }
+
+    private fun params(width: Int, height: Int, gravity: Int = Gravity.TOP or Gravity.START) = WindowManager.LayoutParams(
+        width, height, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+        PixelFormat.TRANSLUCENT
+    ).apply { this.gravity = gravity; x = this@FloatingService.x; y = this@FloatingService.y }
+
+    private fun showHandle() {
+        val bubble = TextView(this).apply {
+            text = "✧"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = Ui.bg(0xdd7169e8.toInt(), 30f, 0x99ffffff.toInt()); elevation = Ui.dp(this@FloatingService, 8).toFloat()
+        }
+        val lp = params(Ui.dp(this, 56), Ui.dp(this, 56))
+        bubble.setOnTouchListener(object : View.OnTouchListener {
+            var sx = 0f; var sy = 0f; var ox = 0; var oy = 0; var moved = false
+            override fun onTouch(v: View, e: MotionEvent): Boolean = when (e.action) {
+                MotionEvent.ACTION_DOWN -> { sx = e.rawX; sy = e.rawY; ox = lp.x; oy = lp.y; moved = false; true }
+                MotionEvent.ACTION_MOVE -> { val dx = (e.rawX - sx).toInt(); val dy = (e.rawY - sy).toInt(); if (kotlin.math.abs(dx) + kotlin.math.abs(dy) > Ui.dp(this@FloatingService, 6)) moved = true; lp.x = ox + dx; lp.y = oy + dy; x = lp.x; y = lp.y; wm.updateViewLayout(bubble, lp); true }
+                MotionEvent.ACTION_UP -> { if (!moved) togglePanel(); true }
+                else -> true
+            }
+        })
+        handle = bubble; wm.addView(bubble, lp)
+    }
+
+    private fun togglePanel() { if (expanded) closePanel() else openPanel() }
+    private fun closePanel() { remove(panel); panel = null; expanded = false }
+
+    private fun openPanel() {
+        if (expanded) return
+        val categories = PromptStore.categories(this)
+        if (category !in categories) category = categories.first()
+        val panelRoot = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 14), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 14), Ui.dp(this@FloatingService, 12))
+            background = Ui.gradient(Ui.dp(this@FloatingService, 28).toFloat()); elevation = Ui.dp(this@FloatingService, 16).toFloat()
+            setOnTouchListener { _, event ->
+                if (event.action == MotionEvent.ACTION_OUTSIDE) { closePanel(); true } else false
+            }
+        }
+        val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        head.addView(Ui.text(this, "✧  指令库", 17f, Ui.INK, true), LinearLayout.LayoutParams(0, -2, 1f))
+        head.addView(Ui.text(this, "×", 24f, Ui.MUTED, false).apply { gravity = Gravity.CENTER; setPadding(10, 0, 4, 5); setOnClickListener { closePanel() } })
+        panelRoot.addView(head)
+        panelRoot.addView(Ui.text(this, "轻点一条，立即输入", 11f, Ui.MUTED).apply { setPadding(2, Ui.dp(this@FloatingService, 4), 0, Ui.dp(this@FloatingService, 8)) })
+
+        val tabs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+        val tabRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        categories.forEach { cat ->
+            val tab = Ui.text(this, cat, 12f, if (cat == category) Color.WHITE else Ui.MUTED, true).apply {
+                gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 8))
+                background = if (cat == category) Ui.bg(Ui.PURPLE, 16f) else Ui.bg(0x88ffffff.toInt(), 16f)
+                setOnClickListener { category = cat; closePanel(); openPanel() }
+            }
+            tabRow.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.dp(this@FloatingService, 5) })
+        }
+        tabs.addView(tabRow); panelRoot.addView(tabs)
+
+        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        PromptStore.inCategory(PromptStore.all(this), category).forEach { prompt -> list.addView(promptCard(prompt)) }
+        if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
+        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }
+        panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 8) })
+        panelRoot.addView(Ui.text(this, "＋  管理指令", 12f, Ui.PURPLE, true).apply {
+            gravity = Gravity.CENTER; setPadding(0, Ui.dp(this@FloatingService, 10), 0, Ui.dp(this@FloatingService, 3))
+            setOnClickListener { startActivity(Intent(this@FloatingService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closePanel() }
+        })
+        val width = Ui.dp(this, 290)
+        val height = Ui.dp(this, 264)
+        val display = resources.displayMetrics
+        val lp = params(width.coerceAtMost(display.widthPixels - Ui.dp(this, 20)), height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
+        lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        lp.x = (x - Ui.dp(this, 108)).coerceIn(0, display.widthPixels - lp.width)
+        lp.y = (y - Ui.dp(this, 130)).coerceIn(0, display.heightPixels - lp.height)
+        panel = panelRoot; wm.addView(panelRoot, lp); expanded = true
+    }
+
+    private fun promptCard(p: Prompt): View {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 11), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 9))
+            background = Ui.bg(0xdfffffff.toInt(), 17f, 0x55ffffff.toInt())
+        }
+        card.addView(Ui.text(this, if (p.note.isBlank()) "无" else p.note, 10.5f, Ui.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
+        val contentLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, Ui.dp(this@FloatingService, 5), 0, 0) }
+        val command = Ui.text(this, PromptStore.render(p), 12f, Ui.INK).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setOnClickListener { paste(p) } }
+        contentLine.addView(command, LinearLayout.LayoutParams(0, -2, 1f))
+        if (PromptStore.hasAdjustableValue(p)) {
+            val adjust = Ui.text(this, signed(p.amount), 12f, Ui.PURPLE, true).apply {
+                gravity = Gravity.CENTER; minWidth = Ui.dp(this@FloatingService, 42); setPadding(Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 7), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 7)); background = Ui.bg(0xfff0efff.toInt(), 13f); setOnClickListener { chooseAmount(p, this) }
+            }
+            contentLine.addView(adjust)
+        }
+        card.addView(contentLine)
+        card.setOnClickListener { paste(p) }
+        return card.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@FloatingService, 7) } }
+    }
+
+    private fun signed(value: Int) = if (value > 0) "+$value" else value.toString()
+
+    private fun chooseAmount(prompt: Prompt, anchor: View) {
+        val pickerHeight = Ui.dp(this, 78)
+        val pickerWidth = Ui.dp(this, 46)
+        val row = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 5), 0, Ui.dp(this@FloatingService, 5), 0) }
+        val sign = NumberPicker(this).apply {
+            minValue = 0; maxValue = 1; displayedValues = arrayOf("+", "−"); wrapSelectorWheel = false
+            value = if (prompt.amount < 0) 1 else 0
+            layoutParams = LinearLayout.LayoutParams(pickerWidth, pickerHeight)
+        }
+        val digit = NumberPicker(this).apply {
+            minValue = 0; maxValue = 9; wrapSelectorWheel = true
+            value = kotlin.math.abs(prompt.amount).coerceIn(0, 9)
+            layoutParams = LinearLayout.LayoutParams(pickerWidth, pickerHeight)
+        }
+        row.addView(sign)
+        row.addView(digit)
+        val dialog = AlertDialog.Builder(this).setTitle("快捷更改数值").setView(row)
+            .setNegativeButton("取消", null).setPositiveButton("记住", null).create()
+        dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        dialog.setOnShowListener {
+            val width = Ui.dp(this, 210)
+            dialog.window?.setBackgroundDrawable(Ui.bg(Color.WHITE, Ui.dp(this, 22).toFloat(), Ui.LINE))
+            dialog.window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
+            val location = IntArray(2)
+            anchor.getLocationOnScreen(location)
+            val display = resources.displayMetrics
+            val estimatedHeight = Ui.dp(this, 155)
+            val x = (location[0] + anchor.width - width).coerceIn(0, display.widthPixels - width)
+            val y = if (location[1] >= estimatedHeight + Ui.dp(this, 8)) location[1] - estimatedHeight
+            else (location[1] + anchor.height).coerceAtMost(display.heightPixels - estimatedHeight)
+            dialog.window?.attributes = dialog.window?.attributes?.apply {
+                gravity = Gravity.TOP or Gravity.START
+                this.x = x
+                this.y = y
+            }
+            dialog.getButton(-1)?.setTextColor(Ui.PURPLE)
+            dialog.getButton(-2)?.setTextColor(Ui.MUTED)
+            dialog.getButton(-1).setOnClickListener {
+                val current = PromptStore.all(this); val stored = current.find { it.id == prompt.id }
+                if (stored != null) { stored.amount = digit.value * if (sign.value == 1) -1 else 1; PromptStore.save(this, current) }
+                dialog.dismiss(); closePanel(); openPanel()
+            }
+        }
+        dialog.show()
+    }
+
+    private fun paste(prompt: Prompt) {
+        val content = PromptStore.render(prompt)
+        (getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager).setPrimaryClip(ClipData.newPlainText(prompt.title, content))
+        val service = PasteAccessibilityService.active
+        if (service == null) Toast.makeText(this, "已复制指令；启用无障碍服务后可自动粘贴", Toast.LENGTH_SHORT).show()
+        else service.pasteToFocusedInput()
+    }
+
+    private fun remove(view: View?) { if (view != null) try { wm.removeView(view) } catch (_: Exception) { } }
+
+    private fun notification(): android.app.Notification {
+        val channelId = "floating_panel"
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(channelId, "指令悬浮按钮", NotificationManager.IMPORTANCE_LOW)
+            (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).createNotificationChannel(channel)
+        }
+        val stop = PendingIntent.getService(this, 1, Intent(this, FloatingService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val open = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        val builder = if (android.os.Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channelId) else Notification.Builder(this)
+        return builder.setSmallIcon(android.R.drawable.ic_menu_edit).setContentTitle("指令浮窗正在运行")
+            .setContentText("点按屏幕上的悬浮按钮打开指令库").setContentIntent(open).setOngoing(true)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "关闭悬浮按钮", stop).build()
+    }
+
+    companion object { private const val NOTIFICATION_ID = 101; private const val ACTION_STOP = "cn.promptfloat.STOP_FLOATING" }
+}

@@ -60,17 +60,16 @@ class FloatingService : Service() {
         val categories = PromptStore.categories(this)
         if (category !in categories) category = categories.first()
         val panelRoot = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 14), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 14), Ui.dp(this@FloatingService, 12))
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 4), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 4), Ui.dp(this@FloatingService, 8))
             background = Ui.gradient(Ui.dp(this@FloatingService, 28).toFloat()); elevation = Ui.dp(this@FloatingService, 16).toFloat()
             setOnTouchListener { _, event ->
                 if (event.action == MotionEvent.ACTION_OUTSIDE) { closePanel(); true } else false
             }
         }
         val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        head.addView(Ui.text(this, "✧  指令库", 17f, Ui.INK, true), LinearLayout.LayoutParams(0, -2, 1f))
-        head.addView(Ui.text(this, "×", 24f, Ui.MUTED, false).apply { gravity = Gravity.CENTER; setPadding(10, 0, 4, 5); setOnClickListener { closePanel() } })
+        head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 24), 1f))
+        head.addView(Ui.text(this, "×", 21f, Ui.MUTED, false).apply { gravity = Gravity.CENTER; setPadding(8, 0, 2, 2); setOnClickListener { closePanel() } })
         panelRoot.addView(head)
-        panelRoot.addView(Ui.text(this, "轻点一条，立即输入", 11f, Ui.MUTED).apply { setPadding(2, Ui.dp(this@FloatingService, 4), 0, Ui.dp(this@FloatingService, 8)) })
 
         val tabs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
         val tabRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
@@ -105,12 +104,12 @@ class FloatingService : Service() {
 
     private fun promptCard(p: Prompt): View {
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 11), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 9))
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 11), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 12))
             background = Ui.bg(0xdfffffff.toInt(), 17f, 0x55ffffff.toInt())
         }
         card.addView(Ui.text(this, if (p.note.isBlank()) "无" else p.note, 10.5f, Ui.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
         val contentLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, Ui.dp(this@FloatingService, 5), 0, 0) }
-        val command = Ui.text(this, PromptStore.render(p), 12f, Ui.INK).apply { maxLines = 2; ellipsize = android.text.TextUtils.TruncateAt.END; setOnClickListener { paste(p) } }
+        val command = Ui.text(this, PromptStore.render(p), 12f, Ui.INK).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; setOnClickListener { paste(p) } }
         contentLine.addView(command, LinearLayout.LayoutParams(0, -2, 1f))
         if (PromptStore.hasAdjustableValue(p)) {
             val adjust = Ui.text(this, signed(p.amount), 12f, Ui.PURPLE, true).apply {

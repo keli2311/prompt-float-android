@@ -36,8 +36,8 @@ class FloatingService : Service() {
 
     private fun showHandle() {
         val bubble = TextView(this).apply {
-            text = "✧"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = Ui.bg(0xdd7169e8.toInt(), 30f, 0x99ffffff.toInt()); elevation = Ui.dp(this@FloatingService, 8).toFloat()
+            text = "✧"; textSize = 25f; gravity = Gravity.CENTER; setTextColor(0xe6ffffff.toInt())
+            background = Ui.bg(0x66777777, 30f, 0x66ffffff); elevation = Ui.dp(this@FloatingService, 5).toFloat()
         }
         val lp = params(Ui.dp(this, 56), Ui.dp(this, 56))
         bubble.setOnTouchListener(object : View.OnTouchListener {

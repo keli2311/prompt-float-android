@@ -68,6 +68,10 @@ class FloatingService : Service() {
         }
         val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 24), 1f))
+        head.addView(Ui.text(this, "管理指令", 11f, Ui.PURPLE, true).apply {
+            gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 5), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 5))
+            setOnClickListener { startActivity(Intent(this@FloatingService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closePanel() }
+        })
         head.addView(Ui.text(this, "×", 21f, Ui.MUTED, false).apply { gravity = Gravity.CENTER; setPadding(8, 0, 2, 2); setOnClickListener { closePanel() } })
         panelRoot.addView(head)
 
@@ -87,11 +91,7 @@ class FloatingService : Service() {
         PromptStore.inCategory(PromptStore.all(this), category).forEach { prompt -> list.addView(promptCard(prompt)) }
         if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }
-        panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 8) })
-        panelRoot.addView(Ui.text(this, "＋  管理指令", 12f, Ui.PURPLE, true).apply {
-            gravity = Gravity.CENTER; setPadding(0, Ui.dp(this@FloatingService, 10), 0, Ui.dp(this@FloatingService, 3))
-            setOnClickListener { startActivity(Intent(this@FloatingService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closePanel() }
-        })
+        panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
         val width = Ui.dp(this, 290)
         val height = Ui.dp(this, 264)
         val display = resources.displayMetrics

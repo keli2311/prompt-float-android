@@ -64,9 +64,53 @@ class FloatingService : Service() {
             background = Ui.gradient(Ui.dp(this@FloatingService, 28).toFloat()); elevation = Ui.dp(this@FloatingService, 16).toFloat()
             clipToOutline = true
             setOnTouchListener { _, event ->
-                if (event.action == MotionEvent.ACTION_OUTSIDE) { closePanel(); true } else false
+                if (event.action == MotionEvent.ACTION_OUTSIDE) {
+                    val bubble = handle
+                    val location = IntArray(2)
+                    bubble?.getLocationOnScreen(location)
+                    val tappedBubble = bubble != null && event.rawX >= location[0] && event.rawX < location[0] + bubble.width &&
+                        event.rawY >= location[1] && event.rawY < location[1] + bubble.height
+                    if (!tappedBubble) {
+                        closePanel()
+                        true
+                    } else false
+                } else false
             }
         }
+        val dragArea = FrameLayout(this).apply {
+            setOnTouchListener(object : View.OnTouchListener {
+                var startX = 0f
+                var startY = 0f
+                var panelX = 0
+                var panelY = 0
+
+                override fun onTouch(view: View, event: MotionEvent): Boolean {
+                    val windowParams = panelRoot.layoutParams as? WindowManager.LayoutParams ?: return false
+                    when (event.action) {
+                        MotionEvent.ACTION_DOWN -> {
+                            startX = event.rawX
+                            startY = event.rawY
+                            panelX = windowParams.x
+                            panelY = windowParams.y
+                            return true
+                        }
+                        MotionEvent.ACTION_MOVE -> {
+                            val display = resources.displayMetrics
+                            windowParams.x = (panelX + (event.rawX - startX).toInt()).coerceIn(0, (display.widthPixels - panelRoot.width).coerceAtLeast(0))
+                            windowParams.y = (panelY + (event.rawY - startY).toInt()).coerceIn(0, (display.heightPixels - panelRoot.height).coerceAtLeast(0))
+                            wm.updateViewLayout(panelRoot, windowParams)
+                            return true
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> return true
+                    }
+                    return true
+                }
+            })
+        }
+        dragArea.addView(View(this).apply {
+            background = Ui.bg(0xe6ffffff.toInt(), Ui.dp(this@FloatingService, 3).toFloat())
+        }, FrameLayout.LayoutParams(Ui.dp(this, 42), Ui.dp(this, 4), Gravity.CENTER))
+        panelRoot.addView(dragArea, LinearLayout.LayoutParams(-1, Ui.dp(this, 18)))
         val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = Ui.dp(this@FloatingService, 30) }
         head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 30), 1f))
         head.addView(Ui.text(this, "⚙  管理", 11f, Ui.PURPLE, true).apply {

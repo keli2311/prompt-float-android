@@ -66,13 +66,17 @@ class FloatingService : Service() {
                 if (event.action == MotionEvent.ACTION_OUTSIDE) { closePanel(); true } else false
             }
         }
-        val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 24), 1f))
-        head.addView(Ui.text(this, "管理指令", 11f, Ui.PURPLE, true).apply {
-            gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 5), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 5))
+        val head = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; minimumHeight = Ui.dp(this@FloatingService, 30) }
+        head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 30), 1f))
+        head.addView(Ui.text(this, "⚙  管理", 11f, Ui.PURPLE, true).apply {
+            gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 7), Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 7))
+            background = Ui.bg(0xfff1efff.toInt(), 14f, 0x337169e8)
             setOnClickListener { startActivity(Intent(this@FloatingService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closePanel() }
-        })
-        head.addView(Ui.text(this, "×", 21f, Ui.MUTED, false).apply { gravity = Gravity.CENTER; setPadding(8, 0, 2, 2); setOnClickListener { closePanel() } })
+        }, LinearLayout.LayoutParams(-2, Ui.dp(this, 28)).apply { rightMargin = Ui.dp(this@FloatingService, 6) })
+        head.addView(Ui.text(this, "×", 19f, Ui.MUTED, false).apply {
+            gravity = Gravity.CENTER; background = Ui.bg(0x77ffffff, 14f, 0x33ffffff)
+            setOnClickListener { closePanel() }
+        }, LinearLayout.LayoutParams(Ui.dp(this, 28), Ui.dp(this, 28)))
         panelRoot.addView(head)
 
         val tabs = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }

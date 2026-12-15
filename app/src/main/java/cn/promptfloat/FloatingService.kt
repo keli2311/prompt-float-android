@@ -52,11 +52,11 @@ class FloatingService : Service() {
         handle = bubble; wm.addView(bubble, lp)
     }
 
-    private fun togglePanel() { if (expanded) closePanel() else openPanel() }
+    private fun togglePanel() { if (panel != null) closePanel() else openPanel() }
     private fun closePanel() { remove(panel); panel = null; expanded = false }
 
     private fun openPanel() {
-        if (expanded) return
+        if (panel != null) return
         val categories = PromptStore.categories(this)
         if (category !in categories) category = categories.first()
         val panelRoot = LinearLayout(this).apply {
@@ -105,17 +105,20 @@ class FloatingService : Service() {
             addView(list)
         }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
-        val width = Ui.dp(this, 320)
+        val desiredWidth = Ui.dp(this, 320)
         val height = Ui.dp(this, 340)
         val display = resources.displayMetrics
-        val lp = params(width.coerceAtMost(display.widthPixels - Ui.dp(this, 20)), height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
-        lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
         val bubbleSize = Ui.dp(this, 56)
         val gap = Ui.dp(this, 8)
-        val rightPosition = x + bubbleSize + gap
-        val leftPosition = x - lp.width - gap
-        val maxX = (display.widthPixels - lp.width).coerceAtLeast(0)
-        lp.x = (if (rightPosition + lp.width <= display.widthPixels) rightPosition else leftPosition).coerceIn(0, maxX)
+        val rightSpace = (display.widthPixels - x - bubbleSize - gap - Ui.dp(this, 10)).coerceAtLeast(0)
+        val leftSpace = (x - gap - Ui.dp(this, 10)).coerceAtLeast(0)
+        val openRight = rightSpace >= leftSpace
+        val availableWidth = if (openRight) rightSpace else leftSpace
+        val width = desiredWidth.coerceAtMost(availableWidth)
+        val lp = params(width, height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
+        lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
+        lp.x = if (openRight) x + bubbleSize + gap else x - lp.width - gap
+        lp.x = lp.x.coerceIn(0, (display.widthPixels - lp.width).coerceAtLeast(0))
         val maxY = (display.heightPixels - lp.height).coerceAtLeast(0)
         lp.y = (y - (lp.height - bubbleSize) / 2).coerceIn(0, maxY)
         panel = panelRoot; wm.addView(panelRoot, lp); expanded = true

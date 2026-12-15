@@ -71,7 +71,7 @@ class FloatingService : Service() {
         head.addView(View(this), LinearLayout.LayoutParams(0, Ui.dp(this, 30), 1f))
         head.addView(Ui.text(this, "⚙  管理", 11f, Ui.PURPLE, true).apply {
             gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 7), Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 7))
-            background = Ui.bg(0xfff1efff.toInt(), 14f, 0x337169e8)
+            background = null
             setOnClickListener { startActivity(Intent(this@FloatingService, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); closePanel() }
         }, LinearLayout.LayoutParams(-2, Ui.dp(this, 28)).apply { rightMargin = Ui.dp(this@FloatingService, 6) })
         head.addView(Ui.text(this, "×", 19f, Ui.MUTED, false).apply {
@@ -95,7 +95,13 @@ class FloatingService : Service() {
         val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         PromptStore.inCategory(PromptStore.all(this), category).forEach { prompt -> list.addView(promptCard(prompt)) }
         if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
-        val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }
+        val scroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = false
+            background = Ui.bg(0x22ffffff, Ui.dp(this@FloatingService, 18).toFloat(), 0x33ffffff)
+            clipToOutline = true
+            clipChildren = true
+            addView(list)
+        }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
         val width = Ui.dp(this, 320)
         val height = Ui.dp(this, 340)

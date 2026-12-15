@@ -101,8 +101,14 @@ class FloatingService : Service() {
         val display = resources.displayMetrics
         val lp = params(width.coerceAtMost(display.widthPixels - Ui.dp(this, 20)), height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
         lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH
-        lp.x = (x - Ui.dp(this, 108)).coerceIn(0, display.widthPixels - lp.width)
-        lp.y = (y - Ui.dp(this, 130)).coerceIn(0, display.heightPixels - lp.height)
+        val bubbleSize = Ui.dp(this, 56)
+        val gap = Ui.dp(this, 8)
+        val rightPosition = x + bubbleSize + gap
+        val leftPosition = x - lp.width - gap
+        val maxX = (display.widthPixels - lp.width).coerceAtLeast(0)
+        lp.x = (if (rightPosition + lp.width <= display.widthPixels) rightPosition else leftPosition).coerceIn(0, maxX)
+        val maxY = (display.heightPixels - lp.height).coerceAtLeast(0)
+        lp.y = (y - (lp.height - bubbleSize) / 2).coerceIn(0, maxY)
         panel = panelRoot; wm.addView(panelRoot, lp); expanded = true
     }
 

@@ -97,7 +97,7 @@ class FloatingService : Service() {
         if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
-        val width = Ui.dp(this, 344)
+        val width = Ui.dp(this, 320)
         val height = Ui.dp(this, 340)
         val display = resources.displayMetrics
         val lp = params(width.coerceAtMost(display.widthPixels - Ui.dp(this, 20)), height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
@@ -115,22 +115,22 @@ class FloatingService : Service() {
 
     private fun promptCard(p: Prompt): View {
         val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 11), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 12))
+            orientation = LinearLayout.VERTICAL; setPadding(Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 9), Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 9))
             background = Ui.bg(0xdfffffff.toInt(), 17f, 0x55ffffff.toInt())
         }
         card.addView(Ui.text(this, if (p.note.isBlank()) "无" else p.note, 10.5f, Ui.MUTED).apply { maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END })
-        val contentLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, Ui.dp(this@FloatingService, 5), 0, 0) }
-        val command = Ui.text(this, PromptStore.render(p), 12f, Ui.INK).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; setOnClickListener { paste(p) } }
+        val contentLine = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, Ui.dp(this@FloatingService, 4), 0, 0) }
+        val command = Ui.text(this, PromptStore.render(p), 11.5f, Ui.INK).apply { maxLines = 3; ellipsize = android.text.TextUtils.TruncateAt.END; setOnClickListener { paste(p) } }
         contentLine.addView(command, LinearLayout.LayoutParams(0, -2, 1f))
         if (PromptStore.hasAdjustableValue(p)) {
             val adjust = Ui.text(this, signed(p.amount), 12f, Ui.PURPLE, true).apply {
-                gravity = Gravity.CENTER; minWidth = Ui.dp(this@FloatingService, 42); setPadding(Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 7), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 7)); background = Ui.bg(0xfff0efff.toInt(), 13f); setOnClickListener { chooseAmount(p, this) }
+                gravity = Gravity.CENTER; minWidth = Ui.dp(this@FloatingService, 38); setPadding(Ui.dp(this@FloatingService, 6), Ui.dp(this@FloatingService, 6), Ui.dp(this@FloatingService, 6), Ui.dp(this@FloatingService, 6)); background = Ui.bg(0xfff0efff.toInt(), 13f); setOnClickListener { chooseAmount(p, this) }
             }
             contentLine.addView(adjust)
         }
         card.addView(contentLine)
         card.setOnClickListener { paste(p) }
-        return card.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = Ui.dp(this@FloatingService, 7) } }
+        return card.apply { layoutParams = LinearLayout.LayoutParams(-1, -2).apply { leftMargin = Ui.dp(this@FloatingService, 2); rightMargin = Ui.dp(this@FloatingService, 2); bottomMargin = Ui.dp(this@FloatingService, 6) } }
     }
 
     private fun signed(value: Int) = if (value > 0) "+$value" else value.toString()

@@ -97,9 +97,11 @@ class FloatingService : Service() {
         if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
         val scroll = ScrollView(this).apply {
             isVerticalScrollBarEnabled = false
-            background = Ui.bg(0x22ffffff, Ui.dp(this@FloatingService, 18).toFloat(), 0x33ffffff)
+            background = Ui.bg(0x22ffffff, Ui.dp(this@FloatingService, 22).toFloat(), 0x33ffffff)
+            setPadding(Ui.dp(this@FloatingService, 5), Ui.dp(this@FloatingService, 4), Ui.dp(this@FloatingService, 5), Ui.dp(this@FloatingService, 4))
             clipToOutline = true
             clipChildren = true
+            clipToPadding = true
             addView(list)
         }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })

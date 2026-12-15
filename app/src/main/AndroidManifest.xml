@@ -5,6 +5,8 @@
     <application
         android:theme="@style/AppTheme"
         android:label="指令浮窗"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
         android:supportsRtl="true">
         <activity android:name=".MainActivity" android:exported="true">

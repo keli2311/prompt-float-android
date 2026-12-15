@@ -97,8 +97,8 @@ class FloatingService : Service() {
         if (list.childCount == 0) list.addView(Ui.text(this, "这个分类还没有指令", 13f, Ui.MUTED).apply { gravity = Gravity.CENTER; setPadding(0, 40, 0, 40) })
         val scroll = ScrollView(this).apply { isVerticalScrollBarEnabled = false; addView(list) }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
-        val width = Ui.dp(this, 320)
-        val height = Ui.dp(this, 300)
+        val width = Ui.dp(this, 344)
+        val height = Ui.dp(this, 340)
         val display = resources.displayMetrics
         val lp = params(width.coerceAtMost(display.widthPixels - Ui.dp(this, 20)), height.coerceAtMost(display.heightPixels - Ui.dp(this, 40)))
         lp.flags = lp.flags or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH

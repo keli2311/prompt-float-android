@@ -71,7 +71,12 @@ class MainActivity : Activity() {
         hero.addView(Ui.text(this, "✧  Prompt Float", 13f, Ui.PURPLE, true))
         hero.addView(Ui.text(this, "让灵感，\n触手可及。", 29f, Ui.INK, true).apply { setPadding(0, Ui.dp(this@MainActivity, 13), 0, Ui.dp(this@MainActivity, 16)) })
         hero.addView(Ui.text(this, "半透明悬浮面板 · 五类指令 · 快捷数值", 13f, Ui.MUTED))
-        val launch = Ui.button(this, "开启悬浮按钮", true).apply { setOnClickListener { startFloating() } }
+        val launch = Ui.button(this, "开启悬浮按钮", true).apply {
+            textSize = 17f
+            minHeight = Ui.dp(this@MainActivity, 64)
+            setPadding(Ui.dp(this@MainActivity, 20), Ui.dp(this@MainActivity, 16), Ui.dp(this@MainActivity, 20), Ui.dp(this@MainActivity, 16))
+            setOnClickListener { startFloating() }
+        }
         hero.addView(launch, LinearLayout.LayoutParams(-1, -2).apply { topMargin = Ui.dp(this@MainActivity, 20) })
         root.addView(hero)
         section("快速设置")

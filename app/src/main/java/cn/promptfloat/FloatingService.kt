@@ -17,6 +17,8 @@ class FloatingService : Service() {
     private var expanded = false
     private var x = 18
     private var y = 260
+    private var panelX: Int? = null
+    private var panelY: Int? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -53,7 +55,17 @@ class FloatingService : Service() {
     }
 
     private fun togglePanel() { if (panel != null) closePanel() else openPanel() }
-    private fun closePanel() { remove(panel); panel = null; expanded = false }
+    private fun closePanel() {
+        val currentPanel = panel
+        val currentParams = currentPanel?.layoutParams as? WindowManager.LayoutParams
+        if (currentParams != null) {
+            panelX = currentParams.x
+            panelY = currentParams.y
+        }
+        remove(currentPanel)
+        panel = null
+        expanded = false
+    }
 
     private fun openPanel() {
         if (panel != null) return
@@ -165,6 +177,8 @@ class FloatingService : Service() {
         lp.x = lp.x.coerceIn(0, (display.widthPixels - lp.width).coerceAtLeast(0))
         val maxY = (display.heightPixels - lp.height).coerceAtLeast(0)
         lp.y = (y - (lp.height - bubbleSize) / 2).coerceIn(0, maxY)
+        panelX?.let { lp.x = it.coerceIn(0, (display.widthPixels - lp.width).coerceAtLeast(0)) }
+        panelY?.let { lp.y = it.coerceIn(0, maxY) }
         panel = panelRoot; wm.addView(panelRoot, lp); expanded = true
     }
 

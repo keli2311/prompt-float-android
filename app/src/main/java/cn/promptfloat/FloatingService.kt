@@ -19,6 +19,8 @@ class FloatingService : Service() {
     private var y = 260
     private var panelX: Int? = null
     private var panelY: Int? = null
+    private var commandScroll: ScrollView? = null
+    private val commandScrollPositions = mutableMapOf<String, Int>()
 
     override fun onBind(intent: Intent?): IBinder? = null
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -62,6 +64,8 @@ class FloatingService : Service() {
             panelX = currentParams.x
             panelY = currentParams.y
         }
+        commandScroll?.let { commandScrollPositions[category] = it.scrollY }
+        commandScroll = null
         remove(currentPanel)
         panel = null
         expanded = false
@@ -142,7 +146,7 @@ class FloatingService : Service() {
             val tab = Ui.text(this, cat, 12f, if (cat == category) Color.WHITE else Ui.MUTED, true).apply {
                 gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 8))
                 background = if (cat == category) Ui.bg(Ui.PURPLE, 16f) else Ui.bg(0x88ffffff.toInt(), 16f)
-                setOnClickListener { category = cat; closePanel(); openPanel() }
+                setOnClickListener { closePanel(); category = cat; openPanel() }
             }
             tabRow.addView(tab, LinearLayout.LayoutParams(-2, -2).apply { rightMargin = Ui.dp(this@FloatingService, 5) })
         }
@@ -160,6 +164,9 @@ class FloatingService : Service() {
             clipToPadding = true
             addView(list)
         }
+        commandScroll = scroll
+        val savedScrollY = commandScrollPositions[category] ?: 0
+        scroll.post { scroll.scrollTo(0, savedScrollY) }
         panelRoot.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f).apply { topMargin = Ui.dp(this@FloatingService, 4) })
         val desiredWidth = Ui.dp(this, 320)
         val height = Ui.dp(this, 340)
@@ -243,8 +250,15 @@ class FloatingService : Service() {
             dialog.getButton(-2)?.setTextColor(Ui.MUTED)
             dialog.getButton(-1).setOnClickListener {
                 val current = PromptStore.all(this); val stored = current.find { it.id == prompt.id }
-                if (stored != null) { stored.amount = digit.value * if (sign.value == 1) -1 else 1; PromptStore.save(this, current) }
-                dialog.dismiss(); closePanel(); openPanel()
+                if (stored != null) {
+                    stored.amount = digit.value * if (sign.value == 1) -1 else 1
+                    PromptStore.save(this, current)
+                    (anchor as? TextView)?.text = signed(stored.amount)
+                    val contentLine = anchor.parent as? LinearLayout
+                    val command = contentLine?.getChildAt(0) as? TextView
+                    command?.text = PromptStore.render(stored)
+                }
+                dialog.dismiss()
             }
         }
         dialog.show()

@@ -2,7 +2,9 @@ package cn.promptfloat
 
 import android.app.*
 import android.content.*
+import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.PixelFormat
 import android.os.IBinder
 import android.view.*
@@ -214,12 +216,33 @@ class FloatingService : Service() {
     private fun chooseAmount(prompt: Prompt, anchor: View) {
         val pickerHeight = Ui.dp(this, 76)
         val pickerWidth = Ui.dp(this, 48)
-        val sign = NumberPicker(this).apply {
+        fun createWheel() = object : NumberPicker(this) {
+            private val lineCover = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                style = Paint.Style.FILL
+            }
+
+            override fun onDraw(canvas: Canvas) {
+                super.onDraw(canvas)
+                val dividerDistance = try {
+                    NumberPicker::class.java.getDeclaredField("mSelectionDividersDistance").apply { isAccessible = true }.getInt(this).toFloat()
+                } catch (_: Exception) {
+                    height / 1.5f
+                }
+                val center = height / 2f
+                val coverHalfHeight = Ui.dp(this@FloatingService, 2).toFloat()
+                val dividerTop = center - dividerDistance / 2f
+                val dividerBottom = center + dividerDistance / 2f
+                canvas.drawRect(0f, dividerTop - coverHalfHeight, width.toFloat(), dividerTop + coverHalfHeight, lineCover)
+                canvas.drawRect(0f, dividerBottom - coverHalfHeight, width.toFloat(), dividerBottom + coverHalfHeight, lineCover)
+            }
+        }
+        val sign = createWheel().apply {
             minValue = 0; maxValue = 1; displayedValues = arrayOf("+", "−"); wrapSelectorWheel = false
             value = if (prompt.amount < 0) 1 else 0
             layoutParams = LinearLayout.LayoutParams(pickerWidth, pickerHeight)
         }
-        val digit = NumberPicker(this).apply {
+        val digit = createWheel().apply {
             minValue = 0; maxValue = 9; wrapSelectorWheel = true
             value = kotlin.math.abs(prompt.amount).coerceIn(0, 9)
             layoutParams = LinearLayout.LayoutParams(pickerWidth, pickerHeight)

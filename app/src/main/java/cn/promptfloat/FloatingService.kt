@@ -212,9 +212,8 @@ class FloatingService : Service() {
     private fun signed(value: Int) = if (value > 0) "+$value" else value.toString()
 
     private fun chooseAmount(prompt: Prompt, anchor: View) {
-        val pickerHeight = Ui.dp(this, 78)
-        val pickerWidth = Ui.dp(this, 46)
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER; setPadding(Ui.dp(this@FloatingService, 5), 0, Ui.dp(this@FloatingService, 5), 0) }
+        val pickerHeight = Ui.dp(this, 76)
+        val pickerWidth = Ui.dp(this, 48)
         val sign = NumberPicker(this).apply {
             minValue = 0; maxValue = 1; displayedValues = arrayOf("+", "−"); wrapSelectorWheel = false
             value = if (prompt.amount < 0) 1 else 0
@@ -225,40 +224,91 @@ class FloatingService : Service() {
             value = kotlin.math.abs(prompt.amount).coerceIn(0, 9)
             layoutParams = LinearLayout.LayoutParams(pickerWidth, pickerHeight)
         }
-        row.addView(sign)
-        row.addView(digit)
-        val dialog = AlertDialog.Builder(this).setTitle("快捷更改数值").setView(row)
-            .setNegativeButton("取消", null).setPositiveButton("记住", null).create()
+        listOf(sign, digit).forEach { picker ->
+            try {
+                NumberPicker::class.java.getDeclaredField("mSelectionDivider").apply {
+                    isAccessible = true
+                    set(picker, null)
+                }
+                NumberPicker::class.java.getDeclaredField("mSelectionDividerHeight").apply {
+                    isAccessible = true
+                    setInt(picker, 0)
+                }
+            } catch (_: Exception) { }
+            picker.invalidate()
+        }
+
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 12), Ui.dp(this@FloatingService, 6))
+        }
+        val wheels = LinearLayout(this).apply {
+            gravity = Gravity.CENTER
+            orientation = LinearLayout.HORIZONTAL
+        }
+        fun divider() = View(this).apply {
+            background = Ui.bg(0x337169e8, Ui.dp(this@FloatingService, 1).toFloat())
+        }
+        wheels.addView(divider(), LinearLayout.LayoutParams(Ui.dp(this, 1), Ui.dp(this, 38)))
+        wheels.addView(sign)
+        wheels.addView(divider(), LinearLayout.LayoutParams(Ui.dp(this, 1), Ui.dp(this, 38)))
+        wheels.addView(digit)
+        wheels.addView(divider(), LinearLayout.LayoutParams(Ui.dp(this, 1), Ui.dp(this, 38)))
+        content.addView(wheels)
+
+        lateinit var dialog: Dialog
+        val actions = LinearLayout(this).apply {
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, Ui.dp(this@FloatingService, 3), 0, 0)
+        }
+        val cancel = Ui.text(this, "取消", 13f, Ui.MUTED, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 8))
+            setOnClickListener { dialog.dismiss() }
+        }
+        val confirm = Ui.text(this, "确定", 13f, Ui.PURPLE, true).apply {
+            gravity = Gravity.CENTER
+            setPadding(Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 8), Ui.dp(this@FloatingService, 10), Ui.dp(this@FloatingService, 8))
+        }
+        actions.addView(cancel)
+        actions.addView(confirm)
+        content.addView(actions)
+
+        dialog = Dialog(this)
+        confirm.setOnClickListener {
+            val current = PromptStore.all(this)
+            val stored = current.find { it.id == prompt.id }
+            if (stored != null) {
+                stored.amount = digit.value * if (sign.value == 1) -1 else 1
+                PromptStore.save(this, current)
+                (anchor as? TextView)?.text = signed(stored.amount)
+                val contentLine = anchor.parent as? LinearLayout
+                val command = contentLine?.getChildAt(0) as? TextView
+                command?.text = PromptStore.render(stored)
+            }
+            dialog.dismiss()
+        }
+        content.background = Ui.bg(Color.WHITE, Ui.dp(this, 18).toFloat(), Ui.LINE)
+        dialog.setContentView(content)
         dialog.window?.setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY)
+        dialog.window?.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+        dialog.window?.setDimAmount(0.12f)
         dialog.setOnShowListener {
-            val width = Ui.dp(this, 210)
-            dialog.window?.setBackgroundDrawable(Ui.bg(Color.WHITE, Ui.dp(this, 22).toFloat(), Ui.LINE))
+            val width = Ui.dp(this, 158)
+            dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
             dialog.window?.setLayout(width, WindowManager.LayoutParams.WRAP_CONTENT)
             val location = IntArray(2)
             anchor.getLocationOnScreen(location)
             val display = resources.displayMetrics
-            val estimatedHeight = Ui.dp(this, 155)
-            val x = (location[0] + anchor.width - width).coerceIn(0, display.widthPixels - width)
+            val estimatedHeight = Ui.dp(this, 126)
+            val x = (location[0] + anchor.width - width).coerceIn(0, (display.widthPixels - width).coerceAtLeast(0))
             val y = if (location[1] >= estimatedHeight + Ui.dp(this, 8)) location[1] - estimatedHeight
-            else (location[1] + anchor.height).coerceAtMost(display.heightPixels - estimatedHeight)
+            else (location[1] + anchor.height).coerceAtMost((display.heightPixels - estimatedHeight).coerceAtLeast(0))
             dialog.window?.attributes = dialog.window?.attributes?.apply {
                 gravity = Gravity.TOP or Gravity.START
                 this.x = x
                 this.y = y
-            }
-            dialog.getButton(-1)?.setTextColor(Ui.PURPLE)
-            dialog.getButton(-2)?.setTextColor(Ui.MUTED)
-            dialog.getButton(-1).setOnClickListener {
-                val current = PromptStore.all(this); val stored = current.find { it.id == prompt.id }
-                if (stored != null) {
-                    stored.amount = digit.value * if (sign.value == 1) -1 else 1
-                    PromptStore.save(this, current)
-                    (anchor as? TextView)?.text = signed(stored.amount)
-                    val contentLine = anchor.parent as? LinearLayout
-                    val command = contentLine?.getChildAt(0) as? TextView
-                    command?.text = PromptStore.render(stored)
-                }
-                dialog.dismiss()
             }
         }
         dialog.show()

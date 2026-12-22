@@ -143,7 +143,8 @@ object PromptStore {
         Prompt("800a114e-820c-4497-8dbc-07bd1c19cceb", "光照", "切换六档画质", "切换六档画质", "perfgear.gm level6", 1),
         Prompt("feb6d388-19ea-43ed-9068-630e787da33a", "光照", "切换五档画质（真流畅、真标准）", "切换五档画质（真流畅、真标准）", "perfgear.enable_fake_param 0", 0),
         Prompt("p21", "物理", "PhysXDrawing.DoubleSided", "双面绘制，否则实心模式从反面看是透明的", "PhysXDrawing.DoubleSided 1", 1),
-        Prompt("af90494e-f398-4983-989c-eb1341a04d50", "其他", "关闭马赛克", "关闭马赛克", "GMLocalCloseGlitch 1", 0)
+        Prompt("af90494e-f398-4983-989c-eb1341a04d50", "其他", "关闭马赛克", "关闭马赛克", "GMLocalCloseGlitch 1", 0),
+        Prompt("449b9e9e-a802-429f-b88a-b8be0036dd61", "其他", "爆破gm", "爆破gm", "ImGui.ShowBombDefusalPanel", 1)
     )
 
     private fun physicalPrompts() = listOf(

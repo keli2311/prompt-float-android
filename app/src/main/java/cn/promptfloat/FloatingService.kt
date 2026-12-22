@@ -305,6 +305,7 @@ class FloatingService : Service() {
             if (stored != null) {
                 stored.amount = digit.value * if (sign.value == 1) -1 else 1
                 PromptStore.save(this, current)
+                prompt.amount = stored.amount
                 (anchor as? TextView)?.text = signed(stored.amount)
                 val contentLine = anchor.parent as? LinearLayout
                 val command = contentLine?.getChildAt(0) as? TextView
